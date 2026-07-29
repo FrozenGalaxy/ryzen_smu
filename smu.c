@@ -2,7 +2,8 @@
 /* Copyright (C) 2020 Leonardo Gates <leogatesx9r@protonmail.com> */
 /* Ryzen SMU Root Complex Communication */
 
-#include <asm/cpuid.h>
+/* asm/cpuid.h was refactored to asm/cpuid/api.h in 7.2.0 */
+#include <asm/cpuid/api.h>
 #include <asm/io.h>
 #include <linux/delay.h>
 #include <linux/io.h>
