@@ -2,8 +2,6 @@
 /* Copyright (C) 2020 Leonardo Gates <leogatesx9r@protonmail.com> */
 /* Ryzen SMU Root Complex Communication */
 
-/* asm/cpuid.h was refactored to asm/cpuid/api.h in 7.2.0 */
-#include <asm/cpuid/api.h>
 #include <asm/io.h>
 #include <linux/delay.h>
 #include <linux/io.h>
@@ -20,6 +18,18 @@
 #include <linux/device.h>
 #include <linux/types.h>
 #include <linux/ryzen_smu.h>
+
+#ifdef __has_include
+#if __has_include(<asm/cpuid/api.h>)
+#include <asm/cpuid/api.h>
+#elif __has_include(<asm/cpuid.h>)
+#include <asm/cpuid.h>
+#else
+#include <asm/processor.h>
+#endif
+#else
+#include <asm/processor.h>
+#endif
 
 #include "smu.h"
 
