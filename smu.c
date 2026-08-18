@@ -12,6 +12,17 @@
 #include <linux/device.h>
 #include <linux/types.h>
 #include <linux/ryzen_smu.h>
+#ifdef __has_include
+#if __has_include(<asm/cpuid/api.h>)
+#include <asm/cpuid/api.h>
+#elif __has_include(<asm/cpuid.h>)
+#include <asm/cpuid.h>
+#else
+#include <asm/processor.h>
+#endif
+#else
+#include <asm/processor.h>
+#endif
 
 #include "smu.h"
 
@@ -368,11 +379,14 @@ int smu_resolve_cpu_class(struct pci_dev *dev) {
   // Zen 5
   else if (cpu_family == 0x1a) {
     switch (cpu_model) {
-    case 0x24:
+    case 0x24: // Strix Point (Ryzen AI 9 HX 370, family 0x1A model 0x24)
       g_smu.codename = CODENAME_STRIXPOINT;
       break;
     case 0x44:
       g_smu.codename = CODENAME_GRANITERIDGE;
+      break;
+    case 0x60: //Strixpoint Ryzen AI 350
+      g_smu.codename = CODENAME_STRIXPOINT;
       break;
     case 0x70: // Strix Halo (AI MAX+ 395)
       g_smu.codename = CODENAME_STRIXHALO;
@@ -1161,7 +1175,10 @@ u32 smu_update_pmtable_size(u32 version) {
   case CODENAME_STRIXPOINT:
     switch (version) {
     case 0x5D0008:
-    case 0x5D0009: // assuming that Ryzen PRO is the same as the non PRO variant
+    case 0x5D0009: // Ryzen PRO / Ryzen AI 9 HX 370 (Strix Point, verified pm_table_version=0x5D0009, pm_table_size=0xD54)
+      g_smu.pm_dram_map_size = 0xD54;
+      break;
+    case 0x650007: // Ryzen AI 7 350 variant
       g_smu.pm_dram_map_size = 0xD54;
       break;
     default:
@@ -1170,6 +1187,12 @@ u32 smu_update_pmtable_size(u32 version) {
     break;
   case CODENAME_STRIXHALO:
     switch (version) {
+    // 0x64010C is the ONEXPLAYER X2Mini PRO (Ryzen AI MAX+ 388, SMU
+    // v10.100.6.0). It differs from 0x64020C only in the middle byte and takes
+    // the same size, which is not published by AMD and was validated on
+    // hardware: after writing distinct limits via MP1 messages 0x14/0x15/0x16,
+    // the stapm/fast/slow floats at offsets 0x0/0x8/0x10 read them back.
+    case 0x64010C:
     case 0x64020C:
       g_smu.pm_dram_map_size = 0xE50;
       break;
